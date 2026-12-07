@@ -36,14 +36,12 @@ jobs:
         with:
           gradle-version: 8.14.2
 
+      # also installs the Web libraries via Bower and npm (postinstall)
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Web libraries
-        run: npx gulp install
-
       - name: Build stylesheets
-        run: npx gulp sass
+        run: npm run sass
 
       - name: Add Android platform
         run: npx cordova platform add android
