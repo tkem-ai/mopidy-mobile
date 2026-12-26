@@ -2,7 +2,7 @@ import os
 
 from mopidy import config, ext
 
-__version__ = "1.11.0"
+__version__ = "2.0.0"
 
 
 class Extension(ext.Extension):

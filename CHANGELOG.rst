@@ -1,3 +1,17 @@
+2.0.0 (UNRELEASED)
+-------------------
+
+- Require Python >= 3.13 and Mopidy >= 4.0.0 for the Web client
+  (breaking change).
+
+- Require Android 7.0 or greater for the Cordova app (breaking
+  change).
+
+- Update build environment.
+
+- Update dependencies.
+
+
 1.11.0 2025-02-02
 -----------------
 
