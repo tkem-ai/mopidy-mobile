@@ -80,15 +80,21 @@ Mopidy Mobile is built using `Ionic v1
 yourself with these before you start.
 
 To build the Mopidy Web extension, you need to have `Node.js
-<https://nodejs.org/>`_ and `npm <https://www.npmjs.com/>`_ installed.
-Then run::
+<https://nodejs.org/>`_ (version 20.17, 22.9 or later) and `npm
+<https://www.npmjs.com/>`_ installed.  Then run::
 
   npm install
   npm run dist
   pip install --editable .
 
-Third-party Web libraries are installed using `Bower
-<https://bower.io/>`_, which is run automatically by ``npm install``.
+``npm install`` also installs the third-party Web libraries into
+``www/lib``: `Mopidy.js <https://github.com/mopidy/mopidy.js>`_ is
+installed from npm and bundled for the browser using `esbuild
+<https://esbuild.github.io/>`_, while Ionic and angular-translate are
+installed using `Bower <https://bower.io/>`_.  ``npm run dist`` builds
+the stylesheets and a single JavaScript bundle, and copies everything
+the Web extension needs to ``mopidy_mobile/www``.
+
 Use ``npm run lint`` to check the JavaScript sources, ``npm run
 watch`` to rebuild the stylesheets when the SCSS sources change, and
 ``npm run clean`` to remove all generated files.
@@ -96,21 +102,41 @@ watch`` to rebuild the stylesheets when the SCSS sources change, and
 To build the app for Android, please follow the Cordova `Android
 platform guide
 <https://cordova.apache.org/docs/en/latest/guide/platforms/android/>`_
-to make sure you have everything needed for Android development
-(JDK, Android SDK and Gradle).  You can verify your setup with ``npx
-cordova requirements android``.  Then, in addition to the commands
-above, run::
+to make sure you have everything needed for Android development.
+Mopidy Mobile uses cordova-android 15, which requires JDK 17, the
+Android SDK with SDK Platform 36 and Build Tools 36, and `Gradle
+<https://gradle.org/>`_ for creating the project's Gradle wrapper.
+You can verify your setup with ``npx cordova requirements android``.
+Then run::
 
+  npm install
+  npm run sass
   npx cordova platform add android
   npx cordova build android
 
-To install and run the app on a connected device or emulator, use::
+The app only needs the stylesheets built by ``npm run sass``, so
+``npm run dist`` is not required.  The debug APK is written to
+``platforms/android/app/build/outputs/apk/debug/app-debug.apk``.  To
+install and run the app on a connected device or emulator, use::
 
   npx cordova run android
 
+Release builds for Google Play are created as an Android App Bundle,
+using your signing key configured in ``build.json``, which is not
+under version control::
+
+  npx cordova build android --release -- --packageType=bundle
+
 Please refer to the `Cordova CLI
 <https://cordova.apache.org/docs/en/latest/reference/cordova-cli/>`_
-documentation for further information.
+documentation for further information, including the format of
+``build.json``.
+
+The app is also built by `GitHub Actions
+<.github/workflows/android.yml>`_ for every push to the ``master`` and
+``develop`` branches and for pull requests.  The debug APK is
+available as a download named ``mopidy-mobile-debug`` on the workflow
+run's page.
 
 Due to lack of resources, iOS is *not* supported, and it is unlikely
 that the app will run unchanged on that platform.  However, being a
