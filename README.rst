@@ -49,6 +49,14 @@ Install the Web client extension from PyPI_::
 The Android app is available from the `Google Play`_ store.  You may
 also join the `Beta testing program`_ to preview unreleased versions.
 
+The Web client is a `Progressive Web App
+<https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps>`_:
+when Mopidy is accessed via HTTPS, for example using a reverse proxy,
+or on ``localhost``, a service worker caches the Web client's files,
+so it starts faster and browsers offer to install it.  Browsers do not
+run service workers for plain HTTP addresses, as used on most home
+networks; there, the Web client works as before.
+
 
 Configuration
 =============
