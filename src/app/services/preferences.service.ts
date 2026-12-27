@@ -23,7 +23,11 @@ export class PreferencesService {
 
   /** Apply all stored preferences. */
   applyAll(): void {
-    const obj = this.settings.get();
+    let obj = this.settings.get();
+    // last.fm cover art is no longer available
+    if (obj.coverart.includes('lastfm')) {
+      obj = this.settings.extend({ coverart: obj.coverart.filter((name) => name !== 'lastfm') });
+    }
     this.actions.setDefault(obj.action);
     this.actions.setVolumeStep(obj.volumestep);
     this.connection.requestTimeout = obj.timeout;

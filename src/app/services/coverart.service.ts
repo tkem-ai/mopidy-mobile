@@ -55,11 +55,13 @@ export class MopidyCoverart {
     if (!uris.length) {
       return {};
     }
-    // resolve absolute path URIs, as returned by Mopidy-Local
-    const url = this.connection.getSettings().webSocketUrl;
-    const match = url ? /^ws(s?):\/\/([^/]+)/.exec(url) : null;
+    // resolve absolute path URIs, as returned by Mopidy-Local, using the
+    // server's host and port, without credentials
+    const webSocketUrl = this.connection.getSettings().webSocketUrl;
+    const url = webSocketUrl ? new URL(webSocketUrl) : null;
+    const origin = url ? `${url.protocol === 'wss:' ? 'https:' : 'http:'}//${url.host}` : null;
     const resolve = (image: Image): Image =>
-      match && image.uri.charAt(0) === '/' ? { ...image, uri: `http${match[1]}://${match[2]}${image.uri}` } : image;
+      origin && image.uri.charAt(0) === '/' ? { ...image, uri: origin + image.uri } : image;
     const mopidy = await this.connection.get();
     const result: Record<string, Image[] | null> = await mopidy.library.getImages({ uris });
     const images: Record<string, Image[]> = {};
@@ -68,92 +70,6 @@ export class MopidyCoverart {
     }
     return images;
   };
-}
-
-const LASTFM_URL = 'https://ws.audioscrobbler.com/2.0/';
-const LASTFM_API_KEY = 'fd01fd0378426f85397626d5f8bcc692';
-const LASTFM_SIZES: Record<string, number | undefined> = {
-  small: 34,
-  medium: 64,
-  large: 126,
-  extralarge: 252,
-  mega: undefined,
-};
-
-function lastfmParams(model: Model): Record<string, string> | undefined {
-  const album = model.album;
-  switch (model.__model__) {
-    case 'Album':
-      if (model.musicbrainz_id) {
-        return { method: 'album.getInfo', mbid: model.musicbrainz_id };
-      } else if (model.name && model.artists?.length && model.artists[0].name) {
-        return { method: 'album.getInfo', album: model.name, artist: model.artists[0].name };
-      }
-      return undefined;
-    case 'Artist':
-      if (model.musicbrainz_id) {
-        return { method: 'artist.getInfo', mbid: model.musicbrainz_id };
-      } else if (model.name) {
-        return { method: 'artist.getInfo', artist: model.name };
-      }
-      return undefined;
-    case 'Track':
-      if (album?.musicbrainz_id) {
-        return { method: 'album.getInfo', mbid: album.musicbrainz_id };
-      } else if (album?.name && album.artists?.length && album.artists[0].name) {
-        return { method: 'album.getInfo', album: album.name, artist: album.artists[0].name };
-      } else if (album?.name && model.artists?.length && model.artists[0].name) {
-        return { method: 'album.getInfo', album: album.name, artist: model.artists[0].name };
-      } else if (model.musicbrainz_id) {
-        return { method: 'track.getInfo', mbid: model.musicbrainz_id };
-      } else if (model.name && model.artists?.length && model.artists[0].name) {
-        return { method: 'track.getInfo', track: model.name, artist: model.artists[0].name };
-      }
-      return undefined;
-    default:
-      return undefined;
-  }
-}
-
-interface LastfmImage {
-  '#text': string;
-  size: string;
-}
-
-/** Cover art from last.fm. */
-@Injectable({ providedIn: 'root' })
-export class LastfmCoverart {
-  readonly getImages: CoverartProvider = (models) => {
-    const images: Record<string, Promise<Image[]>> = {};
-    const promises: Record<string, Promise<Image[]>> = {};
-    for (const model of models) {
-      const params = lastfmParams(model);
-      if (params) {
-        const key = JSON.stringify(params);
-        images[model.uri] = promises[key] ??= this.fetchImages(params);
-      }
-    }
-    return allSettled(images);
-  };
-
-  private async fetchImages(params: Record<string, string>): Promise<Image[]> {
-    const query = new URLSearchParams({ ...params, format: 'json', api_key: LASTFM_API_KEY });
-    const response = await fetch(`${LASTFM_URL}?${query}`);
-    if (!response.ok) {
-      throw new Error(`last.fm request failed: ${response.status} ${response.statusText}`);
-    }
-    const data = await response.json();
-    const images: LastfmImage[] =
-      data.album?.image || data.artist?.image || data.track?.image || data.track?.album?.image || [];
-    // last.fm returns empty URIs for podcasts, for example
-    return images
-      .filter((image) => image['#text'])
-      .map((image) => ({
-        uri: image['#text'],
-        width: LASTFM_SIZES[image.size],
-        height: LASTFM_SIZES[image.size],
-      }));
-  }
 }
 
 const ARCHIVE_URL = 'https://coverartarchive.org/release/';
@@ -202,7 +118,6 @@ export class CoverartService {
   private readonly logging = inject(LoggingService);
   private readonly providers: Record<string, CoverartProvider> = {
     archive: inject(ArchiveCoverart).getImages,
-    lastfm: inject(LastfmCoverart).getImages,
     mopidy: inject(MopidyCoverart).getImages,
   };
   private readonly cache = new Map<string, Image[]>();

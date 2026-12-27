@@ -4,14 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockConnectionService, provideMockConnection } from '../../testing/connection';
 import { image, track } from '../../testing/mopidy';
 import { Model } from '../models';
-import { ArchiveCoverart, CoverartService, LastfmCoverart, MopidyCoverart } from './coverart.service';
+import { ArchiveCoverart, CoverartService, MopidyCoverart } from './coverart.service';
 import { LoggingService } from './logging.service';
 
 describe('CoverartService', () => {
   let service: CoverartService;
   let logging: LoggingService;
   let mopidy: { getImages: ReturnType<typeof vi.fn> };
-  let lastfm: { getImages: ReturnType<typeof vi.fn> };
   let archive: { getImages: ReturnType<typeof vi.fn> };
 
   const a = track('local:track:a');
@@ -21,12 +20,10 @@ describe('CoverartService', () => {
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mopidy = { getImages: vi.fn().mockResolvedValue({}) };
-    lastfm = { getImages: vi.fn().mockResolvedValue({}) };
     archive = { getImages: vi.fn().mockResolvedValue({}) };
     TestBed.configureTestingModule({
       providers: [
         { provide: MopidyCoverart, useValue: mopidy },
-        { provide: LastfmCoverart, useValue: lastfm },
         { provide: ArchiveCoverart, useValue: archive },
       ],
     });
@@ -42,21 +39,24 @@ describe('CoverartService', () => {
   it('uses no providers by default', async () => {
     await expect(service.getImages([a])).resolves.toEqual({});
     expect(mopidy.getImages).not.toHaveBeenCalled();
-    expect(lastfm.getImages).not.toHaveBeenCalled();
     expect(archive.getImages).not.toHaveBeenCalled();
   });
 
   it('queries the selected providers', async () => {
-    service.use(['lastfm', 'mopidy']);
+    service.use(['mopidy']);
     await service.getImages([a]);
-    expect(lastfm.getImages).toHaveBeenCalledWith([a]);
     expect(mopidy.getImages).toHaveBeenCalledWith([a]);
     expect(archive.getImages).not.toHaveBeenCalled();
+    service.use(['archive', 'mopidy']);
+    await service.getImages([b]);
+    expect(archive.getImages).toHaveBeenCalledWith([b]);
+    expect(mopidy.getImages).toHaveBeenCalledWith([b]);
   });
 
   it('reports unknown providers', () => {
-    service.use(['mopidy', 'bogus']);
+    service.use(['mopidy', 'bogus', 'lastfm']);
     expect(logging.error).toHaveBeenCalledWith('Invalid coverart service bogus');
+    expect(logging.error).toHaveBeenCalledWith('Invalid coverart service lastfm');
   });
 
   it('selects the smallest image satisfying the requested size', async () => {
@@ -84,9 +84,9 @@ describe('CoverartService', () => {
   });
 
   it('merges images from all providers', async () => {
-    service.use(['mopidy', 'lastfm']);
+    service.use(['mopidy', 'archive']);
     mopidy.getImages.mockResolvedValue({ [a.uri]: [image('m', 500)] });
-    lastfm.getImages.mockResolvedValue({ [a.uri]: [image('l', 126)], [b.uri]: [image('lb', 64)] });
+    archive.getImages.mockResolvedValue({ [a.uri]: [image('l', 126)], [b.uri]: [image('lb', 64)] });
     await expect(service.getImages([a, b], { width: 100, height: 100 })).resolves.toEqual({
       [a.uri]: image('l', 126),
       [b.uri]: image('lb', 64),
@@ -137,10 +137,10 @@ describe('CoverartService', () => {
   });
 
   it('ignores failing providers', async () => {
-    service.use(['mopidy', 'lastfm']);
+    service.use(['mopidy', 'archive']);
     const error = new Error('offline');
     mopidy.getImages.mockRejectedValue(error);
-    lastfm.getImages.mockResolvedValue({ [a.uri]: [image('l', 64)] });
+    archive.getImages.mockResolvedValue({ [a.uri]: [image('l', 64)] });
     await expect(service.getImage(a)).resolves.toEqual(image('l', 64));
     expect(logging.error).toHaveBeenCalledWith('Error loading cover art', error);
   });
@@ -185,6 +185,18 @@ describe('MopidyCoverart', () => {
     ]);
   });
 
+  it('uses http for ws servers and drops credentials', async () => {
+    connection.settings = { webSocketUrl: 'ws://user:secret@192.168.1.10:6680/mopidy/ws/' };
+    connection.mopidy.library.getImages.mockResolvedValue({
+      'local:track:a': [{ uri: '/local/a.jpg', width: 640, height: 480 }],
+    });
+    const result = await provider.getImages([track('local:track:a')]);
+    expect(result['local:track:a']).toEqual([{ uri: 'http://192.168.1.10:6680/local/a.jpg', width: 640, height: 480 }]);
+    connection.settings = { webSocketUrl: 'wss://music.example.com/mopidy/ws/' };
+    const secure = await provider.getImages([track('local:track:a')]);
+    expect(secure['local:track:a'][0].uri).toBe('https://music.example.com/local/a.jpg');
+  });
+
   it('keeps absolute paths without a server URL', async () => {
     connection.settings = { webSocketUrl: '' };
     connection.mopidy.library.getImages.mockResolvedValue({ 'local:track:a': [{ uri: '/a.jpg' }] });
@@ -200,135 +212,6 @@ describe('MopidyCoverart', () => {
     connection.mopidy.library.getImages.mockResolvedValue({ 'spotify:track:1': [] });
     await provider.getImages([track('https://stream/y'), track('spotify:track:1')]);
     expect(connection.mopidy.library.getImages).toHaveBeenCalledWith({ uris: ['spotify:track:1'] });
-  });
-});
-
-describe('LastfmCoverart', () => {
-  let provider: LastfmCoverart;
-  let fetchMock: ReturnType<typeof vi.fn>;
-  let responses: Record<string, unknown>;
-
-  function lastfmImages(sizes: [string, string][]) {
-    return sizes.map(([size, text]) => ({ size, '#text': text }));
-  }
-
-  beforeEach(() => {
-    responses = {};
-    fetchMock = vi.fn((url: string) => {
-      const method = new URL(url).searchParams.get('method') || '';
-      const data = responses[method];
-      return Promise.resolve(
-        data === undefined
-          ? { ok: false, status: 404, statusText: 'Not Found', json: () => Promise.resolve({}) }
-          : { ok: true, status: 200, statusText: 'OK', json: () => Promise.resolve(data) },
-      );
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    provider = TestBed.inject(LastfmCoverart);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  function params(index = 0): URLSearchParams {
-    return new URL(fetchMock.mock.calls[index][0]).searchParams;
-  }
-
-  it('requests album info by MusicBrainz ID', async () => {
-    responses['album.getInfo'] = { album: { image: lastfmImages([['small', 'http://img/s'], ['mega', 'http://img/m']]) } };
-    const album: Model = { __model__: 'Album', uri: 'local:album:1', name: 'Album', musicbrainz_id: 'mbid-1' };
-    await expect(provider.getImages([album])).resolves.toEqual({
-      'local:album:1': [
-        { uri: 'http://img/s', width: 34, height: 34 },
-        { uri: 'http://img/m', width: undefined, height: undefined },
-      ],
-    });
-    expect(fetchMock.mock.calls[0][0]).toMatch(/^https:\/\/ws\.audioscrobbler\.com\/2\.0\/\?/);
-    expect(params().get('method')).toBe('album.getInfo');
-    expect(params().get('mbid')).toBe('mbid-1');
-    expect(params().get('format')).toBe('json');
-    expect(params().get('api_key')).toBeTruthy();
-  });
-
-  it('requests album info by name and artist', async () => {
-    responses['album.getInfo'] = { album: { image: [] } };
-    const album: Model = { __model__: 'Album', uri: 'local:album:1', name: 'Album', artists: [{ name: 'Artist' }] };
-    await provider.getImages([album]);
-    expect(params().get('album')).toBe('Album');
-    expect(params().get('artist')).toBe('Artist');
-  });
-
-  it('requests artist info', async () => {
-    responses['artist.getInfo'] = { artist: { image: lastfmImages([['large', 'http://img/l']]) } };
-    const artist: Model = { __model__: 'Artist', uri: 'local:artist:1', name: 'Artist' };
-    await expect(provider.getImages([artist])).resolves.toEqual({
-      'local:artist:1': [{ uri: 'http://img/l', width: 126, height: 126 }],
-    });
-    expect(params().get('method')).toBe('artist.getInfo');
-    expect(params().get('artist')).toBe('Artist');
-  });
-
-  it('requests the album of a track, falling back to track info', async () => {
-    responses['album.getInfo'] = { album: { image: lastfmImages([['medium', 'http://img/album']]) } };
-    responses['track.getInfo'] = { track: { album: { image: lastfmImages([['medium', 'http://img/track']]) } } };
-    const withAlbum = track('local:track:1', { album: { name: 'Album', musicbrainz_id: 'mbid-a' } });
-    const withAlbumArtist = track('local:track:2', { album: { name: 'Album', artists: [{ name: 'AA' }] } });
-    const withTrackArtist = track('local:track:3', { album: { name: 'Album' }, artists: [{ name: 'TA' }] });
-    const withMbid = track('local:track:4', { musicbrainz_id: 'mbid-t' });
-    const withName = track('local:track:5', { name: 'Song', artists: [{ name: 'TA' }] });
-    const result = await provider.getImages([withAlbum, withAlbumArtist, withTrackArtist, withMbid, withName]);
-    expect(Object.keys(result).sort()).toEqual(['local:track:1', 'local:track:2', 'local:track:3', 'local:track:4', 'local:track:5']);
-    expect(result['local:track:1'][0].uri).toBe('http://img/album');
-    expect(result['local:track:4'][0].uri).toBe('http://img/track');
-    const all = fetchMock.mock.calls.map((call) => {
-      const p = new URL(call[0] as string).searchParams;
-      return ['method', 'mbid', 'album', 'artist', 'track'].map((name) => p.get(name) ?? undefined);
-    });
-    expect(all).toEqual([
-      ['album.getInfo', 'mbid-a', undefined, undefined, undefined],
-      ['album.getInfo', undefined, 'Album', 'AA', undefined],
-      ['album.getInfo', undefined, 'Album', 'TA', undefined],
-      ['track.getInfo', 'mbid-t', undefined, undefined, undefined],
-      ['track.getInfo', undefined, undefined, 'TA', 'Song'],
-    ]);
-  });
-
-  it('skips models without enough information', async () => {
-    const result = await provider.getImages([
-      { __model__: 'Album', uri: 'local:album:1', name: 'No artist' },
-      { __model__: 'Artist', uri: 'local:artist:1' },
-      { __model__: 'Ref', uri: 'local:directory:1', name: 'Dir' },
-      track('local:track:1', { name: undefined }),
-    ]);
-    expect(result).toEqual({});
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('shares requests between models with the same parameters', async () => {
-    responses['album.getInfo'] = { album: { image: lastfmImages([['medium', 'http://img/album']]) } };
-    const t1 = track('local:track:1', { album: { name: 'Album', musicbrainz_id: 'mbid-a' } });
-    const t2 = track('local:track:2', { album: { name: 'Album', musicbrainz_id: 'mbid-a' } });
-    const result = await provider.getImages([t1, t2]);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(result['local:track:1']).toEqual(result['local:track:2']);
-  });
-
-  it('ignores empty image URLs', async () => {
-    responses['artist.getInfo'] = { artist: { image: lastfmImages([['small', ''], ['medium', 'http://img/m']]) } };
-    const result = await provider.getImages([{ __model__: 'Artist', uri: 'local:artist:1', name: 'A' }]);
-    expect(result['local:artist:1']).toEqual([{ uri: 'http://img/m', width: 64, height: 64 }]);
-  });
-
-  it('returns no images for failed requests', async () => {
-    const result = await provider.getImages([{ __model__: 'Artist', uri: 'local:artist:1', name: 'A' }]);
-    expect(result).toEqual({ 'local:artist:1': [] });
-  });
-
-  it('returns no images for unexpected responses', async () => {
-    responses['artist.getInfo'] = { error: 6, message: 'The artist you supplied could not be found' };
-    const result = await provider.getImages([{ __model__: 'Artist', uri: 'local:artist:1', name: 'A' }]);
-    expect(result).toEqual({ 'local:artist:1': [] });
   });
 });
 

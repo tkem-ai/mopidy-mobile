@@ -48,7 +48,7 @@ describe('PreferencesService', () => {
   it('applies all stored settings', () => {
     settings.extend({
       action: 'add',
-      coverart: ['lastfm', 'archive'],
+      coverart: ['mopidy', 'archive'],
       debug: true,
       locale: 'fr',
       theme: 'dark',
@@ -59,10 +59,18 @@ describe('PreferencesService', () => {
     expect(actions.getDefault()).toBe('add');
     expect(actions.getVolumeStep()).toBe(3);
     expect(connection.requestTimeout).toBe(5000);
-    expect(coverart.use).toHaveBeenCalledWith(['lastfm', 'archive']);
+    expect(coverart.use).toHaveBeenCalledWith(['mopidy', 'archive']);
     expect(logging.debugEnabled).toBe(true);
     expect(translate.current()).toBe('fr');
     expect(document.documentElement.classList.contains('ion-palette-dark')).toBe(true);
+  });
+
+  it('removes last.fm from stored cover art providers', () => {
+    settings.extend({ coverart: ['mopidy', 'lastfm', 'archive'], locale: 'de' });
+    service.applyAll();
+    expect(coverart.use).toHaveBeenCalledWith(['mopidy', 'archive']);
+    expect(settings.get().coverart).toEqual(['mopidy', 'archive']);
+    expect(settings.get().locale).toBe('de');
   });
 
   it('applies defaults when nothing is stored', () => {

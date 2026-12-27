@@ -144,7 +144,7 @@ describe('CoverartPage', () => {
 
   beforeEach(() => {
     preferences = {
-      get: vi.fn().mockReturnValue({ ...DEFAULT_SETTINGS, coverart: ['lastfm'] }),
+      get: vi.fn().mockReturnValue({ ...DEFAULT_SETTINGS, coverart: ['archive'] }),
       setCoverart: vi.fn(),
     };
     coverart = { clearCache: vi.fn() };
@@ -160,19 +160,17 @@ describe('CoverartPage', () => {
   });
 
   it('lists the providers in order of preference', () => {
-    expect(page.providers.map((provider) => provider.id)).toEqual(['mopidy', 'lastfm', 'archive']);
-    expect(page.enabled).toEqual(['lastfm']);
+    expect(page.providers.map((provider) => provider.id)).toEqual(['mopidy', 'archive']);
+    expect(page.enabled).toEqual(['archive']);
   });
 
   it('enables and disables providers, keeping their order', () => {
-    toggle('archive', true);
-    expect(page.enabled).toEqual(['lastfm', 'archive']);
-    expect(preferences.setCoverart).toHaveBeenLastCalledWith(['lastfm', 'archive']);
     toggle('mopidy', true);
-    expect(page.enabled).toEqual(['mopidy', 'lastfm', 'archive']);
-    toggle('lastfm', false);
     expect(page.enabled).toEqual(['mopidy', 'archive']);
     expect(preferences.setCoverart).toHaveBeenLastCalledWith(['mopidy', 'archive']);
+    toggle('archive', false);
+    expect(page.enabled).toEqual(['mopidy']);
+    expect(preferences.setCoverart).toHaveBeenLastCalledWith(['mopidy']);
   });
 
   it('offers to clear the cache', () => {

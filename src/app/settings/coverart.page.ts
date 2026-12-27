@@ -88,7 +88,6 @@ interface Provider {
 export class CoverartPage {
   readonly providers: Provider[] = [
     { id: 'mopidy', name: 'Mopidy', url: 'https://mopidy.com/', image: 'assets/mopidy.png' },
-    { id: 'lastfm', name: 'Last.fm', url: 'https://www.last.fm/', image: 'assets/lastfm.gif' },
     { id: 'archive', name: 'Cover Art Archive', url: 'https://coverartarchive.org/', image: 'assets/coverartarchive.svg' },
   ];
 
