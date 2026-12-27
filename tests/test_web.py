@@ -101,6 +101,33 @@ class WebTest(tornado.testing.AsyncHTTPTestCase):
                         self.assertNotIn(b"secret", response.body)
                         self.assertNotIn(b"42", response.body)
 
+    def test_service_worker(self):
+        response = self.fetch(f"/sw.js?v={Extension.version}")
+        self.assertEqual(response.code, 200)
+        self.assertIn("javascript", response.headers["Content-Type"])
+        # the script is served as is, not rendered as a template
+        with open(os.path.join(WWW, "sw.js"), "rb") as f:
+            self.assertEqual(response.body, f.read())
+
+    def test_index_registers_service_worker(self):
+        body = self.fetch("/index.html").body.decode()
+        url = f"sw.js?v={Extension.version}"
+        self.assertIn(f'navigator.serviceWorker.register("{url}")', body)
+
+    def test_manifest_icons(self):
+        manifest = json.loads(self.fetch("/manifest.json").body)
+        self.assertEqual(manifest["short_name"], "Mopidy Mobile")
+        self.assertEqual(manifest["start_url"], "index.html")
+        self.assertEqual(manifest["scope"], ".")
+        sizes = [icon["sizes"] for icon in manifest["icons"]]
+        self.assertIn("192x192", sizes)
+        self.assertIn("512x512", sizes)
+        for icon in manifest["icons"]:
+            with self.subTest(icon=icon["src"]):
+                response = self.fetch("/" + icon["src"])
+                self.assertEqual(response.code, 200)
+                self.assertEqual(response.headers["Content-Type"], icon["type"])
+
     def test_only_known_templates_are_rendered(self):
         self.assertEqual(IndexHandler.templates, ("index.html", "manifest.json"))
         for name in IndexHandler.templates:
