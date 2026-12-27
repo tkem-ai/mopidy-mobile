@@ -1,6 +1,9 @@
 {
   "name": {% raw json_encode(title) %},
+  "short_name": "Mopidy Mobile",
+  "description": "Remote control for the Mopidy music server",
   "start_url": "index.html",
+  "scope": ".",
   "display": "standalone",
   "background_color": "#119831",
   "theme_color": "#119831",
@@ -23,6 +26,10 @@
     "density": "4.0",
     "sizes": "192x192",
     "src": "{{static_url('images/icon-192x192.png')}}",
+    "type": "image/png"
+  }, {
+    "sizes": "512x512",
+    "src": "{{static_url('images/icon-512x512.png')}}",
     "type": "image/png"
   }]
 }
