@@ -61,7 +61,7 @@ export class ActionsService {
   increaseVolume(): Promise<unknown> {
     return this.connection.call(async (mopidy) => {
       const volume = await mopidy.mixer.getVolume();
-      if (volume < 100) {
+      if (volume !== null && volume < 100) {
         return mopidy.mixer.setVolume({ volume: Math.min(volume + this.volumeStep, 100) });
       }
     });
@@ -70,7 +70,7 @@ export class ActionsService {
   decreaseVolume(): Promise<unknown> {
     return this.connection.call(async (mopidy) => {
       const volume = await mopidy.mixer.getVolume();
-      if (volume > 0) {
+      if (volume !== null && volume > 0) {
         return mopidy.mixer.setVolume({ volume: Math.max(volume - this.volumeStep, 0) });
       }
     });

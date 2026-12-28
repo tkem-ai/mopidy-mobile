@@ -287,8 +287,11 @@ export class MixerService {
   private readonly connection = inject(ConnectionService);
   private readonly logging = inject(LoggingService);
 
-  readonly volume = signal(0);
-  readonly mute = signal(false);
+  /** Volume and mute state are null if the server's mixer is disabled. */
+  readonly volume = signal<number | null>(0);
+  readonly mute = signal<boolean | null>(false);
+  /** Shown instead of the volume control if the mixer is disabled. */
+  readonly title = signal<string | null>(null);
 
   private pending = false;
   private target = 0;
@@ -313,10 +316,11 @@ export class MixerService {
 
   reload(): Promise<void> {
     return this.connection
-      .call((mopidy) => Promise.all([mopidy.mixer.getMute(), mopidy.mixer.getVolume()]))
-      .then(([mute, volume]) => {
+      .call((mopidy) => Promise.all([mopidy.mixer.getMute(), mopidy.mixer.getVolume(), mopidy.getVersion()]))
+      .then(([mute, volume, version]) => {
         this.mute.set(mute);
         this.volume.set(volume);
+        this.title.set('Mopidy ' + version);
       })
       .catch((error) => this.logging.warn('Error loading mixer state', error));
   }

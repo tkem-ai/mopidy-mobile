@@ -376,6 +376,15 @@ describe('MixerService', () => {
     expect(connection.mopidy.mixer.getVolume).toHaveBeenCalledTimes(1);
   });
 
+  it('has no volume or mute state if the mixer is disabled', async () => {
+    connection.mopidy.mixer.getMute.mockResolvedValue(null);
+    connection.mopidy.mixer.getVolume.mockResolvedValue(null);
+    await service.reload();
+    expect(service.mute()).toBeNull();
+    expect(service.volume()).toBeNull();
+    expect(service.title()).toBe('Mopidy 4.0.5');
+  });
+
   it('reloads when the connection comes online', async () => {
     connection.mopidy.mixer.getVolume.mockResolvedValue(30);
     connection.emit('state:online');

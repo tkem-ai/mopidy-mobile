@@ -118,6 +118,13 @@ describe('ActionsService', () => {
       expect(connection.mopidy.mixer.setVolume).not.toHaveBeenCalled();
     });
 
+    it('leaves the volume alone if the mixer is disabled', async () => {
+      connection.mopidy.mixer.getVolume.mockResolvedValue(null);
+      await service.increaseVolume();
+      await service.decreaseVolume();
+      expect(connection.mopidy.mixer.setVolume).not.toHaveBeenCalled();
+    });
+
     it('decreases the volume by the volume step', async () => {
       service.setVolumeStep(5);
       expect(service.getVolumeStep()).toBe(5);

@@ -85,6 +85,7 @@ export function createMopidyApi(): any {
       setMute: resolved(true),
       setVolume: resolved(true),
     },
+    getVersion: resolved('4.0.5'),
     on: vi.fn(),
     once: vi.fn(),
     off: vi.fn(),

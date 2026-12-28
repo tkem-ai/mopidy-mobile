@@ -1,14 +1,20 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-button [color]="mixer.mute() ? 'danger' : undefined" (click)="mixer.setMute(!mixer.mute())">
-        <ion-icon slot="icon-only" name="volume-mute" />
-      </ion-button>
+      @if (mixer.mute() !== null) {
+        <ion-button [color]="mixer.mute() ? 'danger' : undefined" (click)="mixer.setMute(!mixer.mute())">
+          <ion-icon slot="icon-only" name="volume-mute" />
+        </ion-button>
+      }
     </ion-buttons>
-    <ion-range class="volume" aria-label="Volume" [min]="0" [max]="100" [value]="mixer.volume()" (ionInput)="setVolume($event)">
-      <ion-icon slot="start" name="volume-low" />
-      <ion-icon slot="end" name="volume-high" />
-    </ion-range>
+    @if (mixer.volume() === null) {
+      <ion-title>{{ mixer.title() }}</ion-title>
+    } @else {
+      <ion-range class="volume" aria-label="Volume" [min]="0" [max]="100" [value]="mixer.volume()" (ionInput)="setVolume($event)">
+        <ion-icon slot="start" name="volume-low" />
+        <ion-icon slot="end" name="volume-high" />
+      </ion-range>
+    }
     <ion-buttons slot="end">
       <ion-button (click)="showMenu($event)">
         <ion-icon slot="icon-only" name="ellipsis-vertical" />
