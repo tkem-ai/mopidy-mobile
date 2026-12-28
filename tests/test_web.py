@@ -37,6 +37,7 @@ class WebTest(tornado.testing.AsyncHTTPTestCase):
     def test_index(self):
         response = self.fetch("/index.html", headers={"Host": "music.local:6680"})
         self.assertEqual(response.code, 200)
+        self.assertEqual(response.headers["Content-Type"], "text/html; charset=UTF-8")
         body = response.body.decode()
         self.assertIn("<title>Mopidy Mobile on music.local</title>", body)
         self.assertIn('data-web-socket-url=""', body)
@@ -45,6 +46,7 @@ class WebTest(tornado.testing.AsyncHTTPTestCase):
     def test_manifest(self):
         response = self.fetch("/manifest.json", headers={"Host": "music.local"})
         self.assertEqual(response.code, 200)
+        self.assertEqual(response.headers["Content-Type"], "application/manifest+json")
         manifest = json.loads(response.body)
         self.assertEqual(manifest["name"], "Mopidy Mobile on music.local")
 
