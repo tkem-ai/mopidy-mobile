@@ -59,13 +59,13 @@
     // TODO: generic popover menu
     var popover = popoverMenu([{
       text: 'Play now',
-      click: 'popover.hide() && actions.play(item)'
+      click: 'popover.hide().then(itemActions.play)'
     }, {
       text: 'Play next',
-      click: 'popover.hide() && actions.next(item)'
+      click: 'popover.hide().then(itemActions.next)'
     }, {
       text: 'Add to tracklist',
-      click: 'popover.hide() && actions.add(item)'
+      click: 'popover.hide().then(itemActions.add)'
     }, {
       text: 'Show track info',
       hellip: true,
@@ -105,6 +105,19 @@
 
     $scope.showInfo = function() {
       return $scope.info($scope.item);
+    };
+
+    // called once the menu is hidden
+    $scope.itemActions = {
+      play: function() {
+        return $scope.actions.play($scope.item);
+      },
+      next: function() {
+        return $scope.actions.next($scope.item);
+      },
+      add: function() {
+        return $scope.actions.add($scope.item);
+      }
     };
 
     $scope.move = function(fromIndex, toIndex) {
@@ -202,18 +215,34 @@
 
   /* @ngInject */
   module.controller('PlaylistMenuController', function($scope, popoverMenu) {
+    // called once the menu is hidden
+    $scope.menuActions = {
+      play: function() {
+        return $scope.actions.play($scope.items);
+      },
+      next: function() {
+        return $scope.actions.next($scope.items);
+      },
+      add: function() {
+        return $scope.actions.add($scope.items);
+      },
+      replace: function() {
+        return $scope.actions.replace($scope.items);
+      }
+    };
+
     $scope.popover = popoverMenu([{
       text: 'Play now',
-      click: 'popover.hide() && actions.play(items)'
+      click: 'popover.hide().then(menuActions.play)'
     }, {
       text: 'Play next',
-      click: 'popover.hide() && actions.next(items)'
+      click: 'popover.hide().then(menuActions.next)'
     }, {
       text: 'Add to tracklist',
-      click: 'popover.hide() && actions.add(items)'
+      click: 'popover.hide().then(menuActions.add)'
     }, {
       text: 'Replace tracklist',
-      click: 'popover.hide() && actions.replace(items)'
+      click: 'popover.hide().then(menuActions.replace)'
     }], {
       scope: $scope
     });
