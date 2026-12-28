@@ -58,10 +58,9 @@ class WebTest(tornado.testing.AsyncHTTPTestCase):
     @needs_client
     def test_generated_client(self):
         for path in (
-            "/mopidy-mobile.bundle.min.js",
-            "/css/ionic-light.min.css",
-            "/css/ionic-dark.min.css",
-            "/lib/ionic/fonts/ionicons.woff",
+            "/main.js",
+            "/polyfills.js",
+            "/styles.css",
         ):
             with self.subTest(path=path):
                 response = self.fetch(path)
@@ -72,7 +71,7 @@ class WebTest(tornado.testing.AsyncHTTPTestCase):
     def test_index_resources(self):
         body = self.fetch("/index.html").body.decode()
         urls = re.findall(r'(?:href|src)="([^"]+)"', body)
-        self.assertIn(f"mopidy-mobile.bundle.min.js?v={Extension.version}", urls)
+        self.assertIn(f"main.js?v={Extension.version}", urls)
         for url in urls:
             with self.subTest(url=url):
                 response = self.fetch("/" + url)

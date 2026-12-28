@@ -102,7 +102,12 @@ export class ServersService {
       (result) =>
         this.zone.run(() => {
           this.logging.debug('Zeroconf:' + result.action, result);
-          const server = createServer(result.service);
+          // a removed service's address and port may no longer be known
+          const server =
+            createServer(result.service) ??
+            (result.action === 'removed'
+              ? [...this.detected.values()].find((obj) => obj.name === result.service.name)
+              : undefined);
           if (!server) {
             return;
           }

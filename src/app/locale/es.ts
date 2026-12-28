@@ -72,7 +72,6 @@ export const es: Locale = {
     "Reset": "Valores orginales",
     "Reset all settings to default values and restart application": "Volver a los valores originales y reiniciar la aplicación",
     "Restart": "Reiniciar",
-    "Restart application": "Reiniciar aplicación",
     "Retry": "Reintentar",
     "Save": "Guardar",
     "Save as": "Guardar como",

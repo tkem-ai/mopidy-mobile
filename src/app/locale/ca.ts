@@ -72,7 +72,6 @@ export const ca: Locale = {
     "Reset": "Valors orginals",
     "Reset all settings to default values and restart application": "Tornar als valor originals i reiniciar la aplicació",
     "Restart": "Reiniciar",
-    "Restart application": "Reiniciar aplicació",
     "Retry": "Tornar a provar",
     "Save": "Desar",
     "Save as": "Desar com",

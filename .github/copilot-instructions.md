@@ -43,10 +43,11 @@ review process.
   built in a clean clone.
 - Build and run the client in a scratch clone, never in the maintainer's working
   tree: `npm run dist` first removes the generated client, and the tree may lack
-  `node_modules` or `www/lib`. Say which installs the clone's packages came from.
-- The client has no tests. `npm run lint` checks its sources with jshint and its
-  locale files with `check-locales.js` (same messages and placeholders as `en.js`,
-  plural forms that messageformat.js accepts), also in CI. To run the client, build
+  `node_modules`. Say which installs the clone's packages came from.
+- `npm run lint` checks the client's sources with ESLint and `npm test` runs its
+  unit tests in jsdom, not in a browser or on a device, also in CI; the tests check
+  the locale files for the same messages and placeholders as `en.ts`. Reproduce
+  client findings with a `*.spec.ts` test where possible. To run the client, build
   it with `npm run dist` and serve it from a Mopidy server of your own: the tox
   environment's `mopidy` with `PYTHONPATH` set to the tree and a temporary config
   (`127.0.0.1`, a spare port, `output = fakesink`, own data and cache directories).
@@ -54,7 +55,7 @@ review process.
   each menu entry, those that open a popup and those that act at once. Reproduce a
   race by holding a server answer back in the page.
   A client finding that rests on reading the code alone says so ("by reading"); one
-  that was reproduced names how (browser, device, Android version, script).
+  that was reproduced names how (unit test, browser, device, Android version, script).
 - Review a pull request on its merge into `develop`, not on its own base, and
   reproduce the bug it fixes on the unpatched tree first, so that the fix is shown
   to make the difference.

@@ -2,10 +2,10 @@ import { Locale } from './locale';
 
 export const sk: Locale = {
   language: "sk",
-  displayName: "Slovak",
+  displayName: "Slovenčina",
   messages: {
-    "{count} seconds": "{count, plural, =1{1 sekunda} =2{2 sekundy} =3{3 sekundy} =4{4 sekundy} other{# sekund}}",
-    "{count} tracks": "{count, plural, =0{skladieb} =1{1 skladba} =2{2 skladby} =3{3 skladby} =4{4 skladby} other{# skladieb}}",
+    "{count} seconds": "{count, plural, one{1 sekunda} few{# sekundy} other{# sekúnd}}",
+    "{count} tracks": "{count, plural, =0{Žiadne skladby} one{1 skladba} few{# skladby} other{# skladieb}}",
     "{index} of {count}": "{index} z {count}",
     "About": "O programe",
     "Add server": "Pridať server",
@@ -72,7 +72,6 @@ export const sk: Locale = {
     "Reset": "Reštart",
     "Reset all settings to default values and restart application": "Obnovovenie výrobných nastavení a reštart",
     "Restart": "Reštart",
-    "Restart application": "Reštart aplikácie",
     "Retry": "Opakuj",
     "Save": "Uložiť",
     "Save as": "Uložiť ako",

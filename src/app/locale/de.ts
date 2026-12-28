@@ -72,7 +72,6 @@ export const de: Locale = {
     "Reset": "Zurücksetzen",
     "Reset all settings to default values and restart application": "Alle Einstellungen auf Standardwerte zurücksetzen und Applikation neu starten",
     "Restart": "Neustart",
-    "Restart application": "Applikation neu starten",
     "Retry": "Wiederholen",
     "Save": "Speichern",
     "Save as": "Speichern unter",

@@ -72,7 +72,6 @@ export const nb: Locale = {
     "Reset": "Tilbakestill",
     "Reset all settings to default values and restart application": "Tilbakestill alle innstillinger til standardverdier og restart applikasjonen.",
     "Restart": "Start på nytt",
-    "Restart application": "Start applikasjonen på nytt",
     "Retry": "Prøv igjen",
     "Save": "Lagre",
     "Save as": "Lagre som",

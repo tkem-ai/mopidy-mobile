@@ -87,6 +87,16 @@ describe('ServersService', () => {
     expect(service.servers()).toEqual([]);
   });
 
+  it('removes discovered servers whose address is no longer known', async () => {
+    const service = await create();
+    onResult!({ action: 'resolved', service: zeroconfService('Pi', ['192.168.1.10']) });
+    onResult!({ action: 'resolved', service: zeroconfService('Other', ['192.168.1.11'], 6681) });
+    onResult!({ action: 'removed', service: zeroconfService('Pi', []) });
+    expect(service.servers()).toEqual([{ name: 'Other', url: 'ws://192.168.1.11:6681/mopidy/ws/', auto: true }]);
+    onResult!({ action: 'removed', service: zeroconfService('Unknown', []) });
+    expect(service.servers()).toHaveLength(1);
+  });
+
   it('ignores services without IPv4 addresses', async () => {
     const service = await create();
     onResult!({ action: 'resolved', service: zeroconfService('V6', []) });

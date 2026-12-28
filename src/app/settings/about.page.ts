@@ -26,7 +26,7 @@ import { ExternalLinkDirective } from '../shared/external-link.directive';
         </div>
       </div>
 
-      <p>Copyright &copy; 2015-2025 Thomas Kemmer.</p>
+      <p>Copyright &copy; 2015-2026 Thomas Kemmer.</p>
 
       <p>
         Licensed under the

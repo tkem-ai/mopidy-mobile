@@ -4,8 +4,8 @@ export const pl: Locale = {
   language: "pl",
   displayName: "Polski",
   messages: {
-    "{count} seconds": "{count, plural, one{1 sekunda} other{# sekund}}",
-    "{count} tracks": "{count, plural, =0{Brak utworów} one{1 utwór} other{# utwory}}",
+    "{count} seconds": "{count, plural, one{1 sekunda} few{# sekundy} many{# sekund} other{# sekundy}}",
+    "{count} tracks": "{count, plural, =0{Brak utworów} one{1 utwór} few{# utwory} many{# utworów} other{# utworu}}",
     "{index} of {count}": "{index} z {count}",
     "About": "O aplikacji",
     "Add server": "Dodaj serwer",
@@ -72,7 +72,6 @@ export const pl: Locale = {
     "Reset": "Zresetuj",
     "Reset all settings to default values and restart application": "Zresetuj wszystkie ustawienia do wartości domyślnych i ponownie uruchom aplikację",
     "Restart": "Zrestartuj",
-    "Restart application": "Zrestartuj aplikację",
     "Retry": "Spróbuj ponownie",
     "Save": "Zapidz",
     "Save as": "Zapisz jako",

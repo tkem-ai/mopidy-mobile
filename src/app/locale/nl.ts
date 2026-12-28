@@ -72,7 +72,6 @@ export const nl: Locale = {
     "Reset": "Reset",
     "Reset all settings to default values and restart application": "Zet alle instellingen terug naar standaardwaarden en herstart applicatie",
     "Restart": "Herstart",
-    "Restart application": "Herstart applicatie",
     "Retry": "Opnieuw proberen",
     "Save": "Opslaan",
     "Save as": "Opslaan als",
