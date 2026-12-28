@@ -38,6 +38,9 @@ class IndexHandler(tornado.web.RequestHandler):
     def get(self, path):
         if path not in self.templates:
             raise tornado.web.HTTPError(404)
+        if path == "manifest.json":
+            # render() does not derive the content type from the file name
+            self.set_header("Content-Type", "application/manifest+json")
         return self.render(path, title=self.get_title(), **self.__dict)
 
     def get_title(self):
